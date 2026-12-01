@@ -8,7 +8,7 @@ You need an encrypted IRIS backup, its associated key file, and the username and
 
 ### Generating an encrypted backup for demonstration purposes
 
-You can generate all of these for demonstration purposes by registering an unencrypted backup with IRIS, dismounting it, and encrypting it with a new key file you create. You can also encrypt an existing backup in this same way.
+You can generate all of these for demonstration purposes by registering a non-encrypted backup with IRIS, dismounting it, and encrypting it with a new key file you create. You can also encrypt an existing backup in this same way.
 
 ```yaml
 # compose.yaml
@@ -168,7 +168,7 @@ Copy the encrypted user database (the `user` directory), and the `key_file` some
 
 Ensure the following directory structure:
 
-```
+```text
 ./
   encrypted_db_and_key/
     encrypted_db/       <- the database backup (e.g. ./durable/mgr/user)
@@ -200,8 +200,7 @@ The database can then be inspected or read for further processing.
 
 ## Accessing the web console
 
-http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen
-Use the IRIS community edition default credentials (user: `_SYSTEM`, password: `SYS`).
+Access the web console at: [http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen](http://localhost:52773/csp/sys/%25CSP.Portal.Home.zen). Use the IRIS community edition default credentials (user: `_SYSTEM`, password: `SYS`).
 
 ## Accessing the terminal
 
