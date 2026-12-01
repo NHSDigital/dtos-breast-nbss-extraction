@@ -1,0 +1,5 @@
+/secrets/**
+!/secrets/.keep
+/encrypted_db_and_key/**
+!/encrypted_db_and_key/encrypted_db/.keep
+/durable/
