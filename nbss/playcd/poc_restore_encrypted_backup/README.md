@@ -194,7 +194,7 @@ docker compose up
 - Read the key file administrator's username/password from `secrets`
 - Activate the encryption keys from the key file
 - Mount the database as read-only
-- Create a namespace with access to it (`NBSS_LIV_DAT`)
+- Create a namespace with access to it (`NBSS_LIV`)
 
 The database can then be inspected or read for further processing.
 
