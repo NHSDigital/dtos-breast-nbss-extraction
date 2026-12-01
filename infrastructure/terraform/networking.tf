@@ -99,8 +99,10 @@ module "nbss_private_endpoint_subnet" {
   vnet_name           = module.nbss_vnet.name
   address_prefixes    = var.pep_subnet_address
 
-  create_nsg                                                     = false
-  network_security_group_name                                    = module.shared_config.names["network-security-group"]
-  log_analytics_workspace_id                                     = module.nbss_log_analytics_workspace.id
-  monitor_diagnostic_setting_network_security_group_enabled_logs = []
+  create_nsg                  = true
+  network_security_group_name = module.shared_config.names["network-security-group"]
+  log_analytics_workspace_id  = module.nbss_log_analytics_workspace.id
+  monitor_diagnostic_setting_network_security_group_enabled_logs = [
+    "NetworkSecurityGroupEvent"
+  ]
 }
