@@ -1,0 +1,43 @@
+zn "%SYS"
+
+set dir = "/mnt/extracted_backup/"
+set keyFile = "/run/secrets/key_file"
+set newDbName = "NBSS_LIV_DAT"
+
+// Read credentials from files so they never appear in arguments or history
+set f = ##class(%Stream.FileCharacter).%New() do f.LinkToFile("/run/secrets/key_user") set user = $zstrip(f.ReadLine(),"<>W")
+set f = ##class(%Stream.FileCharacter).%New() do f.LinkToFile("/run/secrets/key_password") set pwd = $zstrip(f.ReadLine(),"<>W")
+kill f
+
+// Register the database
+kill props set props("Directory") = dir
+set sc = ##class(Config.Databases).Create(newDbName, .props)
+write "Registered database in ", dir, !
+
+
+
+// Activate the database encryption key
+
+//// DRAFT: DOES NOT WORK (ERROR: '/run/secrets/key_file' is not a valid encryption key file format for this operation)
+set sc = ##class(%SYSTEM.Encryption).ActivateAutoEncryptionKey(keyFile, user, pwd, 0, 0, 0, 0)
+//// DRAFT: ALSO DOES NOT WORK (Activates the keys for *data element* encryption only)
+set sc = ##class(%SYSTEM.Encryption).ActivateEncryptionKey(keyFile, user, pwd)
+
+kill pwd
+if 'sc { do $system.OBJ.DisplayError(sc) halt }
+write "Activated keys in ", keyFile, !
+
+
+
+// Mount the database as read-only
+set sc = ##class(SYS.Database).MountDatabase(dir, 1)
+if 'sc { do $system.OBJ.DisplayError(sc) halt }
+write "Mounted database in ", dir, !
+
+set db = ##class(SYS.Database).%OpenId(dir)
+write "EncryptedDB=", db.EncryptedDB, " EncryptionKeyID=", db.EncryptionKeyID, !
+
+// Create namespace for read access
+kill props set props("Globals") = newDbName, props("Routines") = newDbName
+set sc = ##class(Config.Namespaces).Create("NBSS_LIV", .props)
+halt
