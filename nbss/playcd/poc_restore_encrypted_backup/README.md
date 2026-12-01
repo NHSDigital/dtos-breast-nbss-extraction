@@ -185,16 +185,18 @@ Ensure the following directory structure:
 ```bash
 docker compose up
 # In another terminal...
-./mount_db.sh
+./run_all.sh
 ```
 
 ### What this does
 
-- Register the database (as `NBSS_LIV_DAT`)
-- Read the key file administrator's username/password from `secrets`
 - Activate the encryption keys from the key file
-- Mount the database as read-only
-- Create a namespace with access to it (`NBSS_LIV`)
+  - Read the key file administrator's username/password from `secrets`
+  - Use `expect` to interactively activate the key via the IRIS terminal
+- Restore the database
+  - Use ObjectScript/the IRIS terminal to register the database as `NBSS_LIV_DAT`
+  - Mount the database as read-only
+  - Create a namespace with access to it (`NBSS_LIV`)
 
 The database can then be inspected or read for further processing.
 
