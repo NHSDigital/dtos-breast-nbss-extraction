@@ -22,14 +22,24 @@ expect "Option? "
 send -- "1\r"
 expect "Encryption key file? "
 send -- "/run/secrets/key_file\r"
-expect "Username? \[IRISOWNER\] "
+expect -exact {Username? [IRISOWNER] }
 send -- "$key_user\r"
 expect "Password? "
 # IRIS doesn't echo the password, but turn output off temporarily just in case
 log_user 0
 send -- "$key_password\r"
 log_user 1
-expect "Encryption key activated"
+expect {
+    "Encryption key activated" {}
+    timeout {
+        puts stderr "Timed out waiting for encryption key activation"
+        exit 1
+    }
+    eof {
+        puts stderr "IRIS session ended before encryption key activation"
+        exit 1
+    }
+}
 expect "Option? "
 # Ctrl-C
 send -- "\003"
