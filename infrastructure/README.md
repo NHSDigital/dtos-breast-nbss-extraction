@@ -121,6 +121,8 @@ Environment-specific variables:
 - [infrastructure/environments/dev/variables.sh](environments/dev/variables.sh)
 - [infrastructure/environments/prod/variables.sh](environments/prod/variables.sh)
 
+Upload storage accounts are defined per environment in `upload-accounts.tfvars.json` (for example [infrastructure/environments/dev/upload-accounts.tfvars.json](environments/dev/upload-accounts.tfvars.json)). Each key is the suffix appended to the base storage account name. `container_name` defaults to `user-data` and `ip_addresses` defaults to no IP restriction.
+
 Common variables:
 
 | Variable | Purpose |
