@@ -1,0 +1,21 @@
+zn "%SYS"
+
+set dir = "/mnt/extracted_backup/"
+set newDbName = "NBSS_LIV_DAT"
+set newNsName = "NBSS_LIV"
+
+// Register the database
+kill props set props("Directory") = dir
+set sc = ##class(Config.Databases).Create(newDbName, .props)
+write "Registered database in ", dir, !
+
+// Mount the database as read-only
+set sc = ##class(SYS.Database).MountDatabase(dir, 1)
+if 'sc { do $system.OBJ.DisplayError(sc) halt }
+write "Mounted database in ", dir, !
+
+// Create namespace for read access
+kill props set props("Globals") = newDbName, props("Routines") = newDbName
+set sc = ##class(Config.Namespaces).Create(newNsName, .props)
+
+halt
