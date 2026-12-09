@@ -17,10 +17,9 @@ resource "azurerm_role_definition" "blob_upload_only" {
   ]
 }
 
-data "azuread_group" "bso_security_group" {
-  for_each         = local.upload_containers
-  display_name     = each.value.security_group_name
-  depends_on       = [azurerm_storage_container.upload_containers]
+resource "azuread_group" "bso_upload_group" {
+  for_each         = toset([for account in local.upload_accounts_map : account.security_group_name])
+  display_name     = each.key
   security_enabled = true
 }
 
@@ -28,5 +27,5 @@ resource "azurerm_role_assignment" "bso_container_upload_only" {
   for_each           = local.upload_containers
   scope              = azurerm_storage_container.upload_containers[each.key].resource_manager_id
   role_definition_id = azurerm_role_definition.blob_upload_only.role_definition_resource_id
-  principal_id       = data.azuread_group.bso_security_group[each.key].object_id
+  principal_id       = azuread_group.bso_upload_group[each.value.security_group_name].object_id
 }

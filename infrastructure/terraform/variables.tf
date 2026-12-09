@@ -89,7 +89,8 @@ variable "log_analytics_retention_days" {
 variable "upload_accounts" {
   description = "Upload storage accounts keyed by suffix, appended to the base storage account name"
   type = map(object({
-    container_name = optional(string, "user-data")
-    ip_addresses   = optional(list(string), [])
+    container_name      = optional(string, "user-data")
+    security_group_name = optional(string)
+    ip_addresses        = optional(list(string), [])
   }))
 }

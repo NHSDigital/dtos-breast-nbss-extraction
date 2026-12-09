@@ -104,7 +104,7 @@ Before running bootstrap, several tools and other requirements must be in place:
 
 - Install Azure CLI and authenticate with `az login`.
 - Ensure access to both subscriptions specified in the target environment's variables script.
-- Ensure the required Entra group exists: `screening_<app-short-name>_<environment>`.
+- Bootstrap creates the Entra group `screening_<app-short-name>_<environment>_tfstate` if it does not exist, and grants it access to the Terraform state storage account.
 - Install GNU Make and Bash.
 - On Windows with WSL, you might run into CRLF issues so please ensure the shell and make files use LF endings.
 
@@ -121,7 +121,7 @@ Environment-specific variables:
 - [infrastructure/environments/dev/variables.sh](environments/dev/variables.sh)
 - [infrastructure/environments/prod/variables.sh](environments/prod/variables.sh)
 
-Upload storage accounts are defined per environment in `upload-accounts.tfvars.json` (for example [infrastructure/environments/dev/upload-accounts.tfvars.json](environments/dev/upload-accounts.tfvars.json)). Each key is the suffix appended to the base storage account name. `container_name` defaults to `user-data` and `ip_addresses` defaults to no IP restriction.
+Upload storage accounts are defined per environment in `upload-accounts.tfvars.json` (for example [infrastructure/environments/dev/upload-accounts.tfvars.json](environments/dev/upload-accounts.tfvars.json)). Each key is the suffix appended to the base storage account name. `security_group_name` is the Entra group granted upload access to the account's containers and defaults to `screening_<app-short-name>_<environment>_uploaders`. `container_name` defaults to `user-data`. `ip_addresses` defaults to no IP restriction.
 
 Common variables:
 
@@ -256,6 +256,6 @@ are created by this peering configuration.
   Cause: missing group or permission issue when querying Entra.
   Fix:
 
-- Verify naming pattern `screening_<app-short-name>_<environment>`.
+- Verify naming pattern `screening_<app-short-name>_<environment>_tfstate`.
 - Confirm your account can query Entra groups.
   - use `az login --tenant xxxx` to log into the specified tenant

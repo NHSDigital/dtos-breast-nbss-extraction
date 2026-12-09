@@ -76,15 +76,16 @@ MAIN_DEPLOYMENT_NAME="bootstrap-${APP_SHORT_NAME}-${ENV_CONFIG}-main"
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd -- "${SCRIPT_DIR}/../.." && pwd)"
 MAIN_TEMPLATE="${REPO_ROOT}/infrastructure/bootstrap/main.bicep"
-userGroupName="screening_${APP_SHORT_NAME}_${ENV_CONFIG}"
+userGroupName="screening_${APP_SHORT_NAME}_${ENV_CONFIG}_tfstate"
 
 check_prerequisites() {
   local command_name template subscription_id
 
   userGroupPrincipalID=$(az ad group show --group "$userGroupName" --query id -o tsv 2>/dev/null || true)
   if [ -z "$userGroupPrincipalID" ]; then
-    log_warn "Required Entra group '[[$userGroupName]]' was not found or cannot be read"
-    return 1
+    log_step "Creating Entra group '[[$userGroupName]]'..."
+    userGroupPrincipalID=$(az ad group create --display-name "$userGroupName" --mail-nickname "$userGroupName" --query id -o tsv)
+    log_ok "Created Entra group '[[$userGroupName]]' ([[$userGroupPrincipalID]])"
   fi
 
   userGroupDisplayName=$(az ad group show --group "$userGroupName" --query displayName -o tsv 2>/dev/null || true)

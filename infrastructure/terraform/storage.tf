@@ -1,13 +1,15 @@
 locals {
   # we dont want accounts to start with numbers
   base_storage_account_name = replace("sa${var.app_short_name}${var.environment}", "/[^0-9a-z]/", "")
+  default_upload_group_name = "screening_${var.app_short_name}_${var.environment}_uploaders"
 
   upload_accounts_map = {
     for suffix, account in var.upload_accounts :
     "${local.base_storage_account_name}${suffix}" => {
-      account_name   = "${local.base_storage_account_name}${suffix}"
-      container_name = account.container_name
-      ip_addresses   = account.ip_addresses
+      account_name        = "${local.base_storage_account_name}${suffix}"
+      container_name      = account.container_name
+      security_group_name = coalesce(account.security_group_name, local.default_upload_group_name)
+      ip_addresses        = account.ip_addresses
     }
   }
 
