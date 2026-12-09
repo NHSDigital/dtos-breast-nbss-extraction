@@ -17,7 +17,7 @@ var hubMap = {
 var hub = hubMap[envConfig]
 var privateEndpointRGName = 'rg-hub-${hub}-uks-hub-private-endpoints'
 var privateDNSZoneRGName = 'rg-hub-${hub}-uks-private-dns-zones'
-var userGroupName = 'screening_${appShortName}_${envConfig}'
+var userGroupName = 'screening_${appShortName}_${envConfig}_tfstate'
 
 resource storageAccountRG 'Microsoft.Resources/resourceGroups@2024-11-01' existing = {
   name: storageAccountRGName

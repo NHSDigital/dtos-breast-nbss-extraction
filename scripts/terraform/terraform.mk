@@ -45,13 +45,13 @@ terraform-init: set-azure-account get-subscription-ids # Initialise Terraform - 
 	$(eval export TF_VAR_arm_subscription_id=${ARM_SUBSCRIPTION_ID})
 
 terraform-plan: terraform-init # Plan Terraform changes - make <env> terraform-plan DOCKER_IMAGE_TAG=abcd123
-	terraform -chdir=infrastructure/terraform plan -var-file ../environments/${ENV_CONFIG}/variables.tfvars
+	terraform -chdir=infrastructure/terraform plan -var-file ../environments/${ENV_CONFIG}/variables.tfvars -var-file ../environments/${ENV_CONFIG}/upload-accounts.tfvars.json
 
 terraform-apply: terraform-init # Apply Terraform changes - make <env> terraform-apply DOCKER_IMAGE_TAG=abcd123
-	terraform -chdir=infrastructure/terraform apply -var-file ../environments/${ENV_CONFIG}/variables.tfvars ${AUTO_APPROVE}
+	terraform -chdir=infrastructure/terraform apply -var-file ../environments/${ENV_CONFIG}/variables.tfvars -var-file ../environments/${ENV_CONFIG}/upload-accounts.tfvars.json ${AUTO_APPROVE}
 
 terraform-destroy: terraform-init # Destroy Terraform resources - make <env> terraform-destroy
-	terraform -chdir=infrastructure/terraform destroy -var-file ../environments/${ENV_CONFIG}/variables.tfvars ${AUTO_APPROVE}
+	terraform -chdir=infrastructure/terraform destroy -var-file ../environments/${ENV_CONFIG}/variables.tfvars -var-file ../environments/${ENV_CONFIG}/upload-accounts.tfvars.json ${AUTO_APPROVE}
 
 terraform-validate: # Validate Terraform changes - make <env> terraform-validate
 	terraform -chdir=$(TF_DIR) validate
