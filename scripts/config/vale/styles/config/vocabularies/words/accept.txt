@@ -27,3 +27,4 @@ CsessionPath
 az
 [Aa]z[Cc]opy
 V[Nn]et
+Rubie

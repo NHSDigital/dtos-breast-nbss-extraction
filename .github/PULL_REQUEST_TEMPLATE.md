@@ -3,10 +3,6 @@
 
 <!-- Describe your changes in detail. -->
 
-## Context
-
-<!-- Why is this change required? What problem does it solve? -->
-
 ## Type of changes
 
 <!-- What types of changes does your code introduce? Put an `x` in all the boxes that apply. -->
@@ -24,7 +20,6 @@
 - [ ] I have followed the code style of the project
 - [ ] I have added tests to cover my changes
 - [ ] I have updated the documentation accordingly
-- [ ] This PR is a result of pair or mob programming
 
 ---
 

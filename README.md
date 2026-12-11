@@ -1,134 +1,171 @@
-# Breast Screening Reporting
+# Connect Rubie Data
 
-Welcome to the Breast Screening Reporting team's repository. This repo contains data pipelines and reports for the NHS Breast Screening programme. We use [Delta Live Tables (DLT)](https://docs.databricks.com/en/delta-live-tables/index.html) on Azure Databricks to ingest, clean and aggregate screening data through a **bronze → silver → gold** medallion architecture, deployed via [Databricks Asset Bundles (DABs)](https://docs.databricks.com/en/dev-tools/bundles/index.html).
+This repository contains the code and documentation for moving data out of the National Breast Screening System (NBSS) and into the new breast screening service, Rubie.
 
-## Table of Contents
+NBSS runs as a separate InterSystems Caché/IRIS instance at each of the c. 77 Breast Screening Offices (BSOs). To migrate them we:
 
-- [Breast Screening Reporting](#breast-screening-reporting)
-  - [Table of Contents](#table-of-contents)
-  - [Setup](#setup)
-  - [Prerequisites](#prerequisites)
-  - [Quick start](#quick-start)
+1. **Extract** a backup of each BSO's NBSS instance and upload it to NHS England Azure Storage
+2. **Restore** each backup into a clean InterSystems IRIS database, and write it's data to Azure Databricks
+3. **Analyse and transform** the restored data, producing outputs for Rubie to consume
+
+> [!NOTE]
+> This work is in progress. Some sections below are incomplete and will be filled in as each stage is built. Each stage links to a more detailed README.
+
+## Table of contents
+
+- [Connect Rubie Data](#connect-rubie-data)
+  - [Table of contents](#table-of-contents)
+  - [Overview](#overview)
+  - [1. Extraction](#1-extraction)
+  - [2. IRIS restore](#2-iris-restore)
+  - [3. Databricks analysis and outputs for Rubie](#3-databricks-analysis-and-outputs-for-rubie)
+  - [Infrastructure](#infrastructure)
   - [Repository layout](#repository-layout)
-  - [Development workflow](#development-workflow)
+  - [Developer setup](#developer-setup)
   - [Testing](#testing)
-    - [Locally](#locally)
-    - [On Databricks (dev)](#on-databricks-dev)
   - [Dependency management with uv](#dependency-management-with-uv)
-    - [Sub-Projects](#sub-projects)
+    - [Sub-projects](#sub-projects)
     - [Adding a new project](#adding-a-new-project)
     - [Running commands within a sub-project](#running-commands-within-a-sub-project)
   - [Contributing](#contributing)
   - [Contacts](#contacts)
   - [Licence](#licence)
 
-## Setup
+## Overview
 
-This should be a frictionless installation process that works on various operating systems (macOS, Linux, Windows WSL) and handles all the dependencies.
+```mermaid
+flowchart LR
+  subgraph BSO["BSO machine (x c. 77)"]
+    A[NBSS backup files] --> B[Backup zip]
+  end
 
-## Prerequisites
+  subgraph Azure["NHS England Azure"]
+    C[(Upload storage)]
+    D[IRIS restore]
+    E[Databricks]
+    F[Rubie]
+  end
 
-| Tool | Notes |
-|------|-------|
-| [Databricks CLI](https://docs.databricks.com/en/dev-tools/cli/install.html) | `brew install databricks` on macOS |
-| [Python 3](https://www.python.org/) | For DLT code, tests and Git hooks |
-| [GNU make](https://www.gnu.org/software/make/) ≥ 3.82 | macOS default is older — `brew install make` |
-| [asdf](https://asdf-vm.com/) | Version manager |
-
-> [!NOTE]
-> On macOS the default GNU make is too old. After `brew install make`, follow the Homebrew output to update your `$PATH`.
-
-VS Code users: install the workspace-recommended extensions via the Command Palette → `@recommended` → **Install Workspace Recommended Extensions**.
-
-## Quick start
-
-```shell
-# 1. Clone
-git clone git@github.com:NHSDigital/dtos-breast-screening-reporting.git
-cd dtos-breast-screening-reporting
-
-# 2. Install toolchain & Python deps
-make config
-
-# 3. Configure Databricks CLI auth (one-time)
-databricks auth login --profile dev
-
-# enter workspace URL when prompted (see asset_bundles/databricks.yml)
-
-# 4. Deploy your personal dev pipeline
-cd asset_bundles
-databricks bundle deploy -t dev
-
-# 5. Run it
-databricks bundle run -t dev sales_pipeline
+  B -- upload --> C
+  C --> D
+  D -- extract tables --> E
+  E -- outputs --> F
 ```
 
-Each developer gets isolated schemas (e.g. `bronze_<your_short_name>`) so you can deploy freely without affecting others.
+| Stage | What happens | Status | Details |
+| ----- | ------------ | ------ | ------- |
+| 1. Extraction | Zip the latest NBSS backup and supporting files on the BSO machine and upload them to Azure Storage | In use | [extraction/README.md](extraction/README.md) |
+| 2. IRIS restore | Download and verify the zip, then restore the backup onto a clean InterSystems IRIS instance | In development | [iris_restore/README.md](nbss/playcd/poc_backup_restore_pipeline/iris_restore/README.md) (proof of concept) |
+| 3. Databricks | Load the restored data into Databricks, profile and map it across BSOs, and produce outputs for Rubie | In development | To be confirmed |
+
+## 1. Extraction
+
+Run by staff at each BSO on the machine that hosts NBSS. PowerShell scripts:
+
+- install the pinned versions of Azure CLI and AzCopy
+- zip the most recent `BACKUP*.DAT` files with the NBSS `Attachments`, `Letters`, `Labels` and `Reports` folders, plus a `manifest.csv`
+- upload the zip to a create-only blob container using the user's Microsoft Entra account
+
+See [extraction/README.md](extraction/README.md) for the step-by-step guide.
+
+## 2. IRIS restore
+
+Each uploaded backup is restored onto a clean InterSystems IRIS instance so the NBSS tables can be queried. The approach is based on the proof of concept in [nbss/playcd/poc_backup_restore_pipeline/iris_restore](nbss/playcd/poc_backup_restore_pipeline/iris_restore/README.md), which runs IRIS in Docker against a restored `IRIS.DAT`.
+
+To be confirmed:
+
+- where the restore runs and how it is triggered for each uploaded zip
+- how the zip and manifest are verified before restore
+- how restore integrity is checked
+
+## 3. Databricks analysis and outputs for Rubie
+
+Data from each restored IRIS instance is loaded into Azure Databricks, where we:
+
+- build an inventory of NBSS tables, views and code dictionaries
+- understand how the data differs across BSOs and over time
+- produce outputs in the form Rubie needs
+
+To be confirmed:
+
+- how data is loaded from IRIS into Databricks
+- pipeline structure and deployment
+- output format and how Rubie consumes it
+
+## Infrastructure
+
+Azure infrastructure is defined in [infrastructure](infrastructure/README.md):
+
+- **Bicep** bootstraps the Terraform state storage and private networking
+- **Terraform** creates the upload storage accounts and containers, networking, RBAC and Microsoft Defender settings
+
+Environment settings for `dev` and `prod` are in [infrastructure/environments](infrastructure/environments). See [infrastructure/README.md](infrastructure/README.md) for the bootstrap and deployment process.
 
 ## Repository layout
 
 ```text
-asset_bundles/              ← Databricks Asset Bundles project
-  databricks.yml            ← bundle config & target definitions
-  resources/                ← DLT pipeline + job YAML definitions
-  src/pipelines/            ← DLT pipeline Python code
-  tests/unit/               ← local PySpark unit tests
-infrastructure/             ← Terraform (workspace, storage, Unity Catalog)
-scripts/                    ← CI tooling, Git hooks, linters
-docs/                       ← contributing guide & user guides
+extraction/                         ← stage 1: scripts run on BSO machines
+nbss/                               ← Python sub-project for NBSS work
+  playcd/                           ← proofs of concept and exploratory work
+    poc_backup_restore_pipeline/    ← end-to-end backup and restore PoC, including iris_restore (stage 2)
+    poc_restore_encrypted_backup/   ← restoring encrypted backups
+infrastructure/                     ← Bicep bootstrap and Terraform for Azure resources
+tests/                              ← tests for the upload process
+scripts/                            ← make targets, Git hooks, linters and reports
+docs/                               ← contributing guide, developer and user guides
 ```
 
-## Development workflow
+## Developer setup
 
-The day-to-day loop is:
+Prerequisites:
 
-1. Create a branch — see [Contributing](docs/CONTRIBUTING.md)
-2. Write or update DLT pipeline code in `asset_bundles/src/pipelines/`
-3. Add resource definitions in `asset_bundles/resources/` if needed
-4. Add unit tests to `asset_bundles/tests/unit`
-5. Run test suite locally: `make test`
-6. Deploy to your personal dev schemas: `databricks bundle deploy -t dev`
-7. Run on Databricks: `databricks bundle run -t dev <pipeline_name>`
-8. Open a PR — see [Contributing](docs/CONTRIBUTING.md)
+| Tool | Notes |
+| ---- | ----- |
+| [asdf](https://asdf-vm.com/) | Installs the versions pinned in [.tool-versions](.tool-versions) |
+| [GNU make](https://www.gnu.org/software/make/) 3.82 or later | The macOS default is too old. Run `brew install make` and follow the Homebrew output to update your `$PATH` |
+| [uv](https://docs.astral.sh/uv/) | Python dependency management |
+| [Azure CLI](https://learn.microsoft.com/en-us/cli/azure/install-azure-cli) | Infrastructure and storage access |
+| [Docker](https://docs.docker.com/get-docker/) | Running IRIS locally for restore work |
+
+Then:
+
+```shell
+git clone git@github.com:NHSDigital/dtos-breast-connect-rubie-data.git
+cd dtos-breast-connect-rubie-data
+make config
+```
+
+VS Code users: install the workspace-recommended extensions via the Command Palette → `@recommended` → **Install Workspace Recommended Extensions**.
 
 ## Testing
 
-### Locally
-
 ```shell
-# Local tests
+# Run tests
 make test
 
-# Pre-commit hooks (secrets scan, linting, formatting)
+# Run pre-commit hooks (secrets scan, linting, formatting)
 make githooks-run
 ```
-
-### On Databricks (dev)
-
-```shell
-cd asset_bundles
-databricks bundle deploy -t dev
-databricks bundle run -t dev <pipeline_name>
-```
-
-Review the pipeline run in the Databricks UI to verify data flows through bronze → silver → gold correctly.
 
 ## Dependency management with uv
 
 This repo uses [uv](https://docs.astral.sh/uv/) for Python dependency management. Each sub-project is a **standalone uv project** with its own virtual environment and lockfile, keeping dependencies fully isolated from one another.
 
-### Sub-Projects
+### Sub-projects
 
 | Directory | Package | Purpose |
-|-----------|---------|----------|
-| `.` (root) | `dtos-breast-nbss-extraction` | repo-level tooling |
-| `nbss` | `nbss` | NBSS extraction scripts |
+| --------- | ------- | ------- |
+| `nbss` | `nbss` | NBSS restore, inventory and Databricks migration code |
 
 Each sub-project contains its own `pyproject.toml` and `uv.lock`, so dependency changes in one sub-project have no effect on the others.
 
 ### Adding a new project
 
 Use [uv init](https://docs.astral.sh/uv/reference/cli/#uv-init) to create a new, isolated sub-project for a given directory:
+
+```shell
+uv init <directory>
+```
 
 ### Running commands within a sub-project
 
