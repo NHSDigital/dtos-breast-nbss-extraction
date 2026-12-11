@@ -47,7 +47,7 @@ From an Administrator PowerShell window, `cd` to a folder with enough free disk 
 
 ```powershell
 [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
-$base  = "https://raw.githubusercontent.com/NHSDigital/dtos-breast-nbss-extraction/main/extraction"
+$base  = "https://raw.githubusercontent.com/NHSDigital/dtos-breast-connect-rubie-data/main/extraction"
 $dest  = Join-Path (Get-Location) "extraction"
 $files = @(
     "create_nbss_zip.ps1",

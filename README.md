@@ -130,8 +130,8 @@ Prerequisites:
 Then:
 
 ```shell
-git clone git@github.com:NHSDigital/dtos-breast-nbss-extraction.git
-cd dtos-breast-nbss-extraction
+git clone git@github.com:NHSDigital/dtos-breast-connect-rubie-data.git
+cd dtos-breast-connect-rubie-data
 make config
 ```
 
